@@ -1,0 +1,14 @@
+# machine-local config (never shipped or synced)
+skill/slidesmith-ppt-gen/EXTEND.md
+
+# runtime working dirs
+.slidesmith/
+tests/tmp/
+**/__pycache__/
+node_modules/
+
+# generated during init / dev
+*.pptx
+*.pdf
+!tests/fixtures/*.pptx
+thumbs/

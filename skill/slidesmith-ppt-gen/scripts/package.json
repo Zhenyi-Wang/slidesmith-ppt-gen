@@ -1,0 +1,16 @@
+{
+  "name": "slidesmith-ppt-gen-runtime",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Node-side runtime for slidesmith-ppt-gen: deck build orchestration and SVG rasterization",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "dependencies": {
+    "pptxgenjs": "^4.0.1"
+  },
+  "optionalDependencies": {
+    "@resvg/resvg-js": "^2.6.0"
+  }
+}

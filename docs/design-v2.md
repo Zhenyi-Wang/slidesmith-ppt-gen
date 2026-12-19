@@ -1,0 +1,168 @@
+# slidesmith-ppt-gen 设计文档 v2
+
+状态：设计定稿（2026-12-19，经 2 轮对抗评审迭代）。本文档是开发的单一真相源；SKILL.md 是它的运行时蒸馏版。
+
+## 1. 定位
+
+公开分发的 CLI-agent skill：从主题生成**原生可编辑的 .pptx**，交付对象 Microsoft Office（WPS 规则级兼容）。
+
+差异化（2026-12-19 四路调研确认为真空白）：
+- CJK 字体纪律系统化（槽位制 + 校准数据 + 风险明示）
+- 策划稿人审 gate（版面级、生成前定稿）
+- 三重 QA 收敛（结构校验 + 本地渲染出图 + 多模态逐页自查）
+- init 初始化模式（探测 → 选项卡 → 冒烟，幂等可重跑）
+- 纯本地、无浏览器依赖、跨平台（Win/macOS/Linux）
+
+明确不做：自动更新、字体嵌入、RTL、网页编辑器、整页图片路线、SVG→形状转换、动画/转场、SmartArt、模板库生意。
+
+## 2. 架构原则
+
+- **核心层自包含**：validate（精简版，~150 行标准库）、patch_fonts、渲染适配、lint 全是本项目自研代码，不硬依赖任何其他 skill。
+- **官方 pptx skill = edit 模式可选增强**：检测到已安装则在 edit/restyle 的结构级操作时复用其 unpack/edit/clean 脚本；未安装则 edit 降级为仅安全替换（改文/换图/改表数据），结构级增删页提示安装官方 skill 或留 v2。
+- **知识蒸馏原创化**：pptxgenjs 踩坑规则凭本项目实测复现、原创撰写进 references/，注明"受 anthropics/skills 启发"（其 pptx skill LICENSE.txt 为标准 Apache-2.0，已直读核实）；发版前复核上游 LICENSE 变更。
+- **单一坐标系**：策划稿、SVG、pptx 全程 1280×720 逻辑像素，1px = 1/96in（EMU 914400/in；宽屏 12192000×6858000 EMU）。唯一换算函数 `pxToIn(px) = px/96` 放公共库。
+- **真相源分层**：策划稿 markdown = 内容与版式的唯一真相源 → theme.json = 风格唯一真相源（冻结只读）→ 代码文件是两者的投影。
+- **磁盘状态机**：全部中间产物落工作目录 `.slidesmith/<slug>/`，断会话可续，单页可重生成。
+
+## 3. 运行时管线（create 模式七段）
+
+### 0 启动自检
+读 EXTEND.md（缺失 → 引导 init，不猜配置）。一句话报告运行模式（渲染器/字体策略/hero 策略）。**模式路由**：根据用户输入分派 create / edit / restyle。
+
+### 1 需求调研
+顾问式反问：受众/场合/时长→页数建议、必讲内容、风格倾向、素材与数据来源。产出需求纪要。
+
+### 2 检索（可选）
+`workflow.research_default`: auto（读完用户材料后，仅当缺时效/行业数据时，在需求纪要末尾一次性列出 2-3 个检索缺口请用户确认）| ask | never。检索派 subagent，压缩为 `research.json`（每条带 id、来源、抓取日期、口径）。
+
+### 3 金字塔大纲
+结论先行/以上统下/归类分组/逻辑递进。产出：封面+目录+分部+逐页标题+结尾页。页数在此对齐。
+
+### 4 策划稿（唯一硬人审 gate）
+每页一张便利贴：核心信息、Bento 布局选择、逐卡片内容与图表类型、素材需求、数据标签（`[SRC:id]`/`[CALC]`/`[PLACEHOLDER]`）、页类型（native|hero）、speaker notes 要点。
+呈现：**双层视图**——顶部全盘摘要表（页码|核心断言|类型|素材来源|占位符预警），正文按章分组、每页 ≤8 行。>12 页按章分批审。
+**数据纪律**：无出处数字禁上 slide，未定数据留 `[PLACEHOLDER]`（`workflow.allow_placeholder: false` 时阻断交付）。素材缺口在此暴露（四级瀑布提前声明），不在生成中途卡壳。
+**没定稿不写一行生成代码。**
+
+### 5 设计执行
+- theme 先行：配色/字体/母版布局写入 theme.json（冻结）。
+- **素材四级瀑布**：用户素材 → 生图 hook（`assets.image_gen_hook`，探测到才提供）→ 图标/图表（`lucide-static` + 原生 chart）→ 纯 Bento 矢量卡片（兜底，永远可用）。**绝不编造图片路径。**
+- **native 页**：pptxgenjs 直写原生元素。Bento 卡片=圆角矩形+阴影；图表只用基础类型（bar/line/pie 等，WPS 防线）；无原生类型的图（Sankey 等）走图片。
+- **hero 页**：无字 SVG（明令禁 `<text>`/`<tspan>`，栅格前硬拦截）→ resvg 栅格 2x PNG（压缩出口：调色板 PNG 或无透明底 85% JPG，单图 ≤800KB，整包 >15MB 告警）→ addImage 整页底图 → 原生文本框按策划稿坐标叠字。
+- **模块契约**：单入口 `build.mjs`；`theme.mjs` Object.freeze 只读注入；章节模块 `chapters/chXX.mjs` 纯函数导出 `buildChapter(pres, ctx)`；页眉/页脚/页码由 build.mjs 统一注入（章节模块禁止自绘）；合包前静态门禁硬拦截 `new PptxGenJS`、`defineSlideMaster`、裸 hex 色值、未声明图片路径。
+- **行距纪律**：混排段落显式固定磅值行距（字号×1.4），文本框预留 12-15% 高度余量。
+
+### 6 QA 三重门（顺序执行，双轨指标）
+- **a. 结构校验**（自研 validate 精简版：zip/XML/rels/contentTypes）：不过 → 回改生成代码，不出文件。
+- **b. 渲染出图**：`runtime.render_engine`: office_com（Windows PowerShell COM / macOS osascript，detect 实测 10s 探针）| soffice（`-env:UserInstallation` 隔离 profile，整本转 PDF 再拆图，60s 硬超时）| none（显式降级提示"未过视觉预检"）。
+- **c. 视觉自查 + 几何 lint**：多模态 subagent 按 4 页/批逐页查，只判 **溢出/重叠/残缺/越界/跨页风格一致性**，豁免阴影渐变图表失真；`bento_lint.py` 只做确定性硬断言（卡片重叠、越界、最小字号、负宽高）——文字溢出归视觉轨。问题页定位重生成，只重跑问题页模块、只复查变更页。
+- **熔断折返**：同页同错 2 轮不收敛 → 熔断，生成最小结构修正提案（拆页/删词/换版式/标 WAIVED_METRIC_DRIFT 保留），**整轮汇总一张决策表，单次打断用户**；确认后修改不占额度，独立验真仅 1 次。QA 无权静默修改策划稿定稿内容。
+- BLOCKER（重叠/越界/裁切）永不豁免；compat 字体模式下 <15% 贴边/尾字溢出为 WARN 不触发重生成。
+
+### 7 交付
+输出路径 + 逐页 QA 结论 + 字体风险行 + SVG 源文件留档。工作目录保留声明（单页修改依赖它）。后续修改路由进 edit/restyle。
+
+## 4. edit / restyle 模式
+
+- **edit**：读用户改过的 pptx → 与策划稿 diff 对账（列出用户改动清单给人确认）→ 小改走 OOXML 安全替换（直接改用户文件，只动目标页）；大改（重设计某页）先把手改内容回同步进策划稿（diff 确认）再单页重生成、OOXML 写回用户文件。**用户文件永远优先，绝不静默覆盖。**
+- **restyle**：slide_text 类提取现有 deck 内容 → 进 create 管线（阶段 3 起）。
+- 入口判断在阶段 0；用户给公司模板 → 以模板为基底（theme 从模板提取）。
+
+## 5. 字体系统（槽位制）
+
+- OOXML 每 run 三槽：latin / ea / cs。中英混排天然分流。**pptxgenjs 只写 latin 槽**（已实证），故 `patch_fonts.py` 后处理必须覆盖 `slides/*.xml`、`theme1.xml`、**`charts/*.xml`**（漏图表 XML 会中文回退宋体）。
+- 双路（CJK deck）：
+  - `fidelity` 保真路：思源黑体同源双端装（Noto Sans CJK 同度量），QA 即真渲染；接收方未装会回退，交付附手动嵌入指引。
+  - `compat` 兼容路：ea=微软雅黑 + `compat_slack_ratio: 0.15`；QA 降级 advisory（行高差最高 15-25%），每次生成前横幅提醒。
+- Latin deck：官方 safe-font 清单（Arial/Calibri/Cambria/Times/Courier/Bookman/Century Schoolbook）；Linux 渲染由 Liberation/Carlito 度量等宽兜底，零安装零 slack。
+- 日/韩 deck：Noto Sans CJK JP/KR 变体，系数共用。
+- 字族名陷阱：思源黑体跨 OS 家族名混乱（Source Han Sans SC / 思源黑体 / Noto Sans CJK SC），`detect.py` 实测记录本机真实 family name 并**拒绝可变字体**（VF 在 LO/旧 Office 支持差，装静态版）。
+- 运行时防静默降级：每次生成前核对所选字体仍在本机（fc-list/注册表/system_profiler），缺失即停、重选。
+- 字体嵌入 v1 不支持（pptxgenjs 无此能力），文档给手动嵌入指引。
+
+## 6. init 流程（幂等，分步落盘可续）
+
+1. 环境探测 `detect.py`：运行时 skills 目录、node/bun + pptxgenjs 可用性、@resvg/resvg-js、渲染器三通道实测探针（COM 10s / osascript / soffice）、poppler、字体库（fc-list/注册表/system_profiler）、可选生图 hook。
+2. 字体选项卡（探测结果实时填入，三选一：保真/兼容/自定义，风险明示三处落点：选项卡、交付摘要、生成前横幅）。
+3. 依赖补齐：缺什么给安装命令，当场装或跳过；官方 pptx skill 探测→记录来源（marketplace/manual/none），不强装。
+4. 冒烟测试：1 页最小 pptx 走 validate → render 全链路；**EXTEND.md 写 `.tmp` → 冒烟通过 → 原子替换**，`init_status: ready`；中断可 `--resume`。
+5. 重跑即更新检查：EXTEND.md 永不覆盖（只加字段）；报告上游官方 skill 版本漂移（仅提示）。
+
+## 7. EXTEND.md schema v1
+
+```yaml
+schema_version: 1
+init_status: pending            # pending | partial | ready
+verified_at: null
+
+runtime:
+  render_engine: "auto"         # auto | office_com | osascript | soffice | none
+  render_resolved: null         # init 探针实测结果
+  soffice_bin: null
+  svg_rasterizer: "resvg"       # resvg | none
+  official_pptx_skill: null     # {source: marketplace|manual, revision} | null
+
+fonts:
+  cjk_mode: "fidelity"          # fidelity | compat
+  latin_slot: "Carlito"
+  ea_slot: null                 # detect 实测静态字族名
+  ea_ja_slot: "Noto Sans JP"
+  ea_ko_slot: "Noto Sans KR"
+  strict_font_check: true
+  compat_slack_ratio: 0.15
+
+workflow:
+  research_default: "auto"      # auto | ask | never
+  qa_max_fix_rounds: 2
+  qa_batch_size: 4
+  citation_mode: "footer+notes" # footer+notes | notes | none
+  speaker_notes: "full"         # full | citations_only | none
+  allow_placeholder: false
+
+defaults:
+  language: null                # zh | ja | ko | en | ...
+  aspect: "16:9"
+  output_dir: null
+
+delivery: "path"                # open | path | dir（open 失败静默降级 path）
+assets:
+  icon_pack: "lucide-static"
+  image_gen_hook: null          # 宿主生图 skill 名，探测到才填
+  fallback_visual: "bento"      # bento | typography | svg_diagram
+
+meta:
+  init_at: null
+```
+
+规则：schema_version 只增不改义；破坏性变更必须 CHANGELOG 附迁移说明；更新 = 重拷目录 + 重跑 init，EXTEND.md 永不覆盖。
+
+## 8. 版本与更新
+
+frontmatter `version:` semver + git tag + CHANGELOG（Keep a Changelog）。更新人发起两段式：agent 给 diff 与影响 → 用户拍板 → 应用 → 重跑 init 冒烟。无自动更新（若上 plugin 市场则由市场机制承担）。
+
+## 9. 脚本清单
+
+| 脚本 | 语言 | 职责 |
+|---|---|---|
+| `scripts/validate_lite.py` | Python 标准库 | zip/XML/rels/contentTypes 结构校验，错误名带修法 |
+| `scripts/patch_fonts.py` | Python 标准库 | 生成后覆写 slides/theme/charts 的 `<a:latin>`/`<a:ea>` |
+| `scripts/detect.py` | Python | init 探测，输出 JSON 报告（含渲染器探针、字体 family 实测） |
+| `scripts/render.py` | Python | QA 渲染适配层：COM（调 powershell/osascript 子进程）| soffice；PDF 拆图调 poppler |
+| `scripts/bento_lint.py` | Python + python-pptx(可选) | 确定性几何断言：重叠/越界/最小字号/负宽高/底图铺满 |
+| `scripts/qa_raster.mjs` | Node | hero SVG 栅格（resvg-js）：viewBox 校验、`<text>` 硬拦截、2x、压缩出口 |
+| `lib/coords.mjs` | Node | pxToIn 唯一换算 + 布局常量 |
+| 官方 skill 借用（可选） | — | edit 结构级操作复用其 unpack/edit/clean/slide_text |
+
+## 10. 上下文与分工
+
+- 主会话：0/1/3/4/7（交互密集段）+ 熔断决策表。
+- Subagent：2 检索压缩 research.json；5 按章写章节模块（并行写文件，执行串行）；6 按 4 页/批视觉自查出 qa.json。
+- 20-30 页 deck 全程不爆主会话上下文。
+
+## 11. 已知限制（文档如实声明）
+
+字体嵌入不支持 / RTL 不支持 / WPS 未经渲染验证（规则级兼容+三防线）/ 动画转场 SmartArt 不做 / LibreOffice 渲染与 Office 存在特效级差异（QA 豁免特效失真，重要 deck 建议真 Office 复核）。
+
+## 12. 里程碑
+
+M0 仓库骨架 → **M1 垂直切片**：3 页（1 hero + 1 native Bento + 1 chart）跑通 init→build→patch_fonts→validate→render→bento_lint 全链路 → M2 完整七段管线 + SKILL.md 定稿 → M3 init 完善 + 三平台探测 → M4 edit/restyle → M5 发布（README 双语/AGENTS/marketplace.json/CHANGELOG）。
