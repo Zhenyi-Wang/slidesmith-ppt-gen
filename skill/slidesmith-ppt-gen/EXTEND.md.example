@@ -1,0 +1,46 @@
+# slidesmith-ppt-gen machine config (init writes the real EXTEND.md from this template)
+# Schema v1 — fields are add-only; breaking changes are documented in CHANGELOG.
+# 本文件是样例；init 会在同目录生成实际生效的 EXTEND.md（机器级配置，不入库）。
+
+schema_version: 1
+init_status: pending            # pending | partial | ready
+verified_at: null
+
+runtime:
+  render_engine: "auto"         # auto | office_com | osascript | soffice | none
+  render_resolved: null         # init 探针实测结果 / what the probe actually resolved
+  soffice_bin: null
+  svg_rasterizer: "resvg"       # resvg | none
+  official_pptx_skill: null     # {source: marketplace|manual, revision} | null（edit 模式可选增强）
+
+fonts:
+  cjk_mode: "fidelity"          # fidelity（双端思源黑体，QA 即真渲染）| compat（雅黑，QA 近似 +0.15 slack）
+  latin_slot: "Liberation Sans" # detect 实测；Linux 渲染与 Arial 度量等宽
+  ea_slot: null                 # 必须用 detect 实测 family name，勿手填想当然的名字
+  ea_ja_slot: "Noto Sans JP"
+  ea_ko_slot: "Noto Sans KR"
+  strict_font_check: true       # 每次生成前核对字体仍在，缺失即停
+  compat_slack_ratio: 0.15
+
+workflow:
+  research_default: "auto"      # auto | ask | never
+  qa_max_fix_rounds: 2
+  qa_batch_size: 4
+  citation_mode: "footer+notes" # footer+notes | notes | none
+  speaker_notes: "full"         # full | citations_only | none
+  allow_placeholder: false      # true 时 [PLACEHOLDER] 页可交付但必须显式标注
+
+defaults:
+  language: null                # zh | ja | ko | en
+  aspect: "16:9"
+  output_dir: null
+
+delivery: "path"                # open | path | dir（open 失败静默降级 path）
+
+assets:
+  icon_pack: "lucide-static"
+  image_gen_hook: null          # 宿主生图 skill 名；探测到才填
+  fallback_visual: "bento"      # bento | typography | svg_diagram
+
+meta:
+  init_at: null

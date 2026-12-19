@@ -5,12 +5,13 @@
   "description": "Node-side runtime for slidesmith-ppt-gen: deck build orchestration and SVG rasterization",
   "type": "module",
   "scripts": {
-    "build": "node build.mjs"
+    "build": "node build.mjs",
+    "test": "node --test ../../../tests/test_*.mjs"
   },
   "dependencies": {
     "pptxgenjs": "^4.0.1"
   },
   "optionalDependencies": {
-    "@resvg/resvg-js": "^2.6.0"
+    "@resvg/resvg-js": "^2.6.2"
   }
 }

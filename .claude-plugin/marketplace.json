@@ -1,0 +1,19 @@
+{
+  "name": "slidesmith-ppt-gen",
+  "owner": {
+    "name": "Zhenyi Wang"
+  },
+  "metadata": {
+    "description": "Plan-first agent skill that generates native, editable .pptx with CJK font discipline and a triple QA gate",
+    "version": "0.1.0"
+  },
+  "plugins": [
+    {
+      "name": "slidesmith-ppt-gen",
+      "description": "Topic in, native editable .pptx out: planning-draft review gate, CJK font slots, structural + rendered + multimodal QA",
+      "source": "../../skill/slidesmith-ppt-gen",
+      "strict": false,
+      "skills": ["./skill/slidesmith-ppt-gen"]
+    }
+  ]
+}
