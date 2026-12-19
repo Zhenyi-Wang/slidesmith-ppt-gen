@@ -1,0 +1,37 @@
+{
+  "meta": {
+    "deckContract": 1,
+    "name": "slice-demo",
+    "footer": "slidesmith-ppt-gen · slice"
+  },
+  "colors": {
+    "ink": "1A2233",
+    "paper": "F7F8FA",
+    "card": "FFFFFF",
+    "accent": "2563EB",
+    "accentSoft": "DBEAFE",
+    "good": "16A34A",
+    "warn": "D97706",
+    "bad": "DC2626",
+    "muted": "6B7280",
+    "line": "E5E7EB"
+  },
+  "fonts": {
+    "latin": "Liberation Sans",
+    "ea": "Noto Sans CJK SC",
+    "eaJa": "Noto Sans JP",
+    "eaKo": "Noto Sans KR"
+  },
+  "LINE_FACTOR": 1.4,
+  "card": {
+    "radius": 12,
+    "shadow": {
+      "type": "outer",
+      "color": "0F172A",
+      "opacity": 0.18,
+      "blur": 8,
+      "offset": 3,
+      "angle": 90
+    }
+  }
+}
