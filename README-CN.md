@@ -91,6 +91,4 @@ chapters/chNN.mjs ───────┘        │                           
 
 ## 协议
 
-## 协议
-
 Apache-2.0 —— 见 [LICENSE](LICENSE)。

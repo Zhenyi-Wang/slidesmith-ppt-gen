@@ -111,6 +111,4 @@ All code in this repo is original.
 
 ## License
 
-## License
-
 Apache-2.0 — see [LICENSE](LICENSE).
