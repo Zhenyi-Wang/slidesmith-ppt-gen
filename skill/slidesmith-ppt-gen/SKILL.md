@@ -37,20 +37,27 @@ license: Apache-2.0
 每次生成前核对 EXTEND.md 所选字体仍在系统中（Linux `fc-list` 等）——被卸载即停，不静默降级。
 
 ### 1 需求调研
+**项目位置确认**（第一问）：候选一律**有序列表**编号呈现（用户回复编号即可），末项留"其他路径"自报——默认
+`~/Desktop/<slug>/`（需向 Windows 办公套件直传文件的场景推荐桌面）；项目文件夹 = 最终 pptx + 工作目录
+`.slidesmith/`（策划稿/按页代码）的住址，确认后整场不再变。
 顾问式反问，一次问齐：受众/场合/时长→页数建议；必讲内容；风格倾向；素材与数据来源。
 读完用户材料后若缺时效/行业数据，**一次性**列出检索缺口请用户确认（`research_default: auto`；`never` 则全部走占位符）。
 
-### 2 检索（可选，派 subagent）
-每条资料记 `research.json`：`{id, source, url?, date, 关键数据, 口径}`。
-`citation_mode: footer+notes` 时页面放极简来源脚注，完整引用落 speaker notes。
+### 2 检索（深度按 EXTEND `research_depth`；standard/deep 派 subagent）
+- `snapshot`：单轮搜索取摘要上稿，来源默认 medium
+- `standard`（默认）：上页数字逐条 fetch 原始页面确认；多口径冲突写明 deck 采用哪边
+- `deep`：关键数字 ≥2 独立源交叉 + 来源分级（官方>机构>社区，农场只可旁证）+ 废弃清单进 `rejected`；low 降级定性或 [PLACEHOLDER]。公开演讲/付费培训场景主动建议本档并报成本
+每条资料记 `research.json`：`{id, source, url?, date, 关键数据, 口径, confidence, corroboratedBy?}`。
+`citation_mode: footer+notes` 时页面放**自然表述**的来源脚注（如「数据来源 GitHub，2026-12-21 实时」），
+完整引用落 speaker notes；`[SRC:id]` 是策划稿内部追踪标签，**禁止原样出现在页面上**（2026-12-21 走查反哺）。
 
 ### 3 金字塔大纲
-结论先行/以上统下/归类分组/逻辑递进。产出封面+目录+分部+逐页标题+结尾页，页数与人确认。
+结论先行/以上统下/归类分组/逻辑递进。产出封面+目录+分部+逐页标题+结尾页，页数与人确认。有时长需求的：目标时长在此定，策划稿按页配速并对总（含 Q&A 缓冲）。
 
 ### 4 策划稿（唯一硬人审 gate）
 每页一张便利贴：核心信息、Bento 布局（见 `references/bento-layouts.md`）、逐卡片内容与图表类型、
 素材需求、数据标签、页类型（native|hero）、notes 要点、卡片矩形坐标（1280×720 px，供 lint manifest）。
-- 呈现：全盘摘要表（页码|核心断言|类型|素材|占位符预警）+ 按章分组正文，每页 ≤8 行；>12 页按章分批审
+- 呈现：全盘摘要表（页码|核心断言|类型|素材|占位符预警|时长）+ 按章分组正文，每页 ≤8 行；>12 页按章分批审；时长预算对照目标（偏差 >10% 回本层调整）
 - **数据纪律**：图表数字必须 `[SRC:research.id]` 或 `[CALC]` 可溯，否则 `[PLACEHOLDER]`；
   `allow_placeholder: false` 时占位符阻断交付。**编造数字和图片路径是红线。**
 - 素材四级瀑布在此声明缺口：用户素材 > 生图 hook（EXTEND.assets.image_gen_hook）> 图标/原生图表 > 纯 Bento 矢量

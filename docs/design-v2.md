@@ -30,15 +30,27 @@
 读 EXTEND.md（缺失 → 引导 init，不猜配置）。一句话报告运行模式（渲染器/字体策略/hero 策略）。**模式路由**：根据用户输入分派 create / edit / restyle。
 
 ### 1 需求调研
+**项目位置确认**：第一问给默认候选（~/Documents/<slug>/ 或 ~/Desktop/<slug>/，可自报），
+项目文件夹容纳最终 pptx 与 .slidesmith/ 工作目录； EXTEND.defaults.output_dir 可设默认值免重复问。
 顾问式反问：受众/场合/时长→页数建议、必讲内容、风格倾向、素材与数据来源。产出需求纪要。
 
-### 2 检索（可选）
-`workflow.research_default`: auto（读完用户材料后，仅当缺时效/行业数据时，在需求纪要末尾一次性列出 2-3 个检索缺口请用户确认）| ask | never。检索派 subagent，压缩为 `research.json`（每条带 id、来源、抓取日期、口径）。
+### 2 检索（可选，深度挡位 2026-12-21 走查反哺新增）
+`workflow.research_default`: auto（读完用户材料后，仅当缺时效/行业数据时，在需求纪要末尾一次性列出 2-3 个检索缺口请用户确认）| ask | never。
+`workflow.research_depth` 管「查多深」，三挡：
+- `snapshot` 快照：单轮搜索取摘要即可上稿，来源挂检索结果（默认 medium）。适合草稿、内部速览。
+- `standard`（默认）：每个将上页的数字逐条 fetch 原始页面确认；同一指标多口径冲突时两个口径都记录并写明 deck 采用哪边；允许单一可信源（medium）。
+- `deep` 交叉：standard 全部要求 + 每个关键数字 ≥2 独立来源交叉印证 + 来源分级（官方 > 机构 > 社区评测 > 内容农场，末级只可旁证）+ 废弃源清单落 `research.json` 的 `rejected`；confidence low 的数字降级为定性或 `[PLACEHOLDER]`。必须派 subagent。公开演讲、付费培训、对外数据承诺场景在阶段 1 主动建议本档并说明成本量级（2026-12-21 实测：40 次工具调用 / 6 分钟 / 约 16 万 subagent token）。
+standard/deep 派 subagent（snapshot 可主线程），压缩为 `research.json`，每条：`{id, source, url?, date, 关键数据, 口径, confidence, corroboratedBy?}`。
+阶段 1「素材与数据来源」一问顺带确认挡位（EXTEND 已设默认则一句带过）。
 
 ### 3 金字塔大纲
 结论先行/以上统下/归类分组/逻辑递进。产出：封面+目录+分部+逐页标题+结尾页。页数在此对齐。
 
 ### 4 策划稿（唯一硬人审 gate）
+
+**时长预算**（有时长需求的 deck 必做）：阶段 1 采集目标时长 → 按页型配速
+（章节页 ≈0.5min、内容页 2-4min、封面 1min）→ 摘要表加「时长」列 + 分部小计 +
+总合计对照目标（含 Q&A 缓冲）；超/欠 10% 以上必须在策划稿层面调整页数或详略。
 每页一张便利贴：核心信息、Bento 布局选择、逐卡片内容与图表类型、素材需求、数据标签（`[SRC:id]`/`[CALC]`/`[PLACEHOLDER]`）、页类型（native|hero）、speaker notes 要点。
 呈现：**双层视图**——顶部全盘摘要表（页码|核心断言|类型|素材来源|占位符预警），正文按章分组、每页 ≤8 行。>12 页按章分批审。
 **数据纪律**：无出处数字禁上 slide，未定数据留 `[PLACEHOLDER]`（`workflow.allow_placeholder: false` 时阻断交付）。素材缺口在此暴露（四级瀑布提前声明），不在生成中途卡壳。
@@ -113,6 +125,7 @@ fonts:
 
 workflow:
   research_default: "auto"      # auto | ask | never
+  research_depth: "standard"    # snapshot | standard | deep（2026-12-21 走查反哺新增）
   qa_max_fix_rounds: 2
   qa_batch_size: 4
   citation_mode: "footer+notes" # footer+notes | notes | none
