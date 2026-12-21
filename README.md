@@ -78,10 +78,38 @@ Design decisions and rationale: [docs/design-v2.md](docs/design-v2.md)
 
 ## Credits
 
-Inspired by the methodology shared in linux.do's PPT-Agent thread
-(plan-first pipeline, Bento card layout) and by
-[anthropics/skills](https://github.com/anthropics/skills) pptx skill
-engineering practices (Apache-2.0). All code in this repo is original.
+### Direct inspiration
+
+- [Sandun's PPT Agent thread on linux.do](https://linux.do/t/topic/1782304) — the
+  consultant-style pipeline this skill inherits (requirement interview → retrieval →
+  pyramid outline → planning draft → design execution), the sticky-note planning draft,
+  and the Bento Grid card-layout vocabulary. Its whole-page-SVG route is deliberately
+  replaced here with native pptxgenjs pages plus textless hero-SVG backgrounds
+  (see [Limitations](#limitations-honest-list)).
+- [anthropics/skills](https://github.com/anthropics/skills) — the pptx skill's
+  engineering practices (Apache-2.0) shaped this project's font-slot and QA discipline;
+  every distilled rule was re-verified and rewritten from our own experiments.
+
+### Indirect reference
+
+- [hugohe3/ppt-master](https://github.com/hugohe3/ppt-master) (MIT) — community-documented
+  costs of SVG→DrawingML conversion; a key reason hero pages rasterize textless SVG to PNG
+  instead of importing raw SVG.
+- [openai/skills](https://github.com/openai/skills) — independent evidence that slide
+  skills converge on pptxgenjs with render-based QA.
+- [Poy-Coder/cjk-pptx-engine](https://github.com/Poy-Coder/cjk-pptx-engine) — source of the
+  calibrated CJK line-height coefficients referenced in `references/typography-cjk.md`.
+
+### Built on
+
+- [PptxGenJS](https://github.com/gitbrent/PptxGenJS) — generation engine
+- [@resvg/resvg-js](https://github.com/thx/resvg-js) — hero background rasterization
+- [lucide](https://github.com/lucide-icons/lucide) — optional icon pack (`lucide-static`)
+- [LibreOffice](https://www.libreoffice.org/) — headless render path for visual QA on Linux
+
+All code in this repo is original.
+
+## License
 
 ## License
 

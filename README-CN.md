@@ -62,9 +62,34 @@ chapters/chNN.mjs ───────┘        │                           
 
 ## 致谢
 
-方法论受 linux.do PPT-Agent 帖（策划先行管线、Bento 卡片布局）与
-[anthropics/skills](https://github.com/anthropics/skills) pptx skill
-工程实践（Apache-2.0）启发。本仓库全部代码为原创。
+### 直接启发
+
+- [三顿的 PPT Agent 帖（linux.do）](https://linux.do/t/topic/1782304) —— 本技能继承的顾问式管线
+  （需求调研 → 资料搜集 → 金字塔大纲 → 策划稿 → 设计执行），以及「便利贴」策划稿与 Bento 卡片布局词汇。
+  其整页 SVG 路线在本项目被有意替换为「原生 pptxgenjs 页面 + 无字 hero SVG 底图」的混合模型
+  （原因见[已知限制](#已知限制如实清单)）。
+- [anthropics/skills](https://github.com/anthropics/skills) —— 其 pptx skill 的工程实践（Apache-2.0）
+  塑造了本项目的字体槽位与 QA 纪律；所有蒸馏规则均经本项目实测复现后原创撰写。
+
+### 间接参考
+
+- [hugohe3/ppt-master](https://github.com/hugohe3/ppt-master)（MIT）—— 社区对 SVG→DrawingML
+  转换成本的记录，是 hero 页选择「无字 SVG 栅格化为 PNG」而非直接导入 SVG 的关键原因之一。
+- [openai/skills](https://github.com/openai/skills) —— 幻灯片类技能独立收敛于 pptxgenjs +
+  渲染 QA 的旁证。
+- [Poy-Coder/cjk-pptx-engine](https://github.com/Poy-Coder/cjk-pptx-engine) ——
+  `references/typography-cjk.md` 引用的中文字行高校准系数来源。
+
+### 依赖
+
+- [PptxGenJS](https://github.com/gitbrent/PptxGenJS) —— 生成引擎
+- [@resvg/resvg-js](https://github.com/thx/resvg-js) —— hero 底图栅格化
+- [lucide](https://github.com/lucide-icons/lucide) —— 可选图标包（`lucide-static`）
+- [LibreOffice](https://www.libreoffice.org/) —— Linux 上的无头渲染 QA 通道
+
+本仓库全部代码为原创。
+
+## 协议
 
 ## 协议
 
