@@ -31,7 +31,7 @@ Nothing generates until the human approves it. / 策划稿是内容与版式的�
 - type: native             ← 由 research.json 生成，不写 [SRC:id] 追踪标签
 - layout: stack            ← 每页 8–10 条，超了自动续页（P13a、P13b…）
 - cards:
-  - rows(x=64,y=144,w=1152,h=105 each): 条目列表 · 著录格式按 deck 头部「出处要求」（普通=编号. 机构/作者. 标题. 出处, 日期. URL；规范档按 GB/T 7714 / APA 等）
+  - rows(x=64,y=144,w=1152,h=105 each): 条目列表 · 著录格式按 deck 头部「出处要求」（普通=编号. 机构/作者. 标题. 出处, 日期. URL（简化通用式，非正式标准）；规范档按 GB/T 7714 / APA 等）
 - 排序: 普通档按正文首次引用顺序；规范档按所选规范
 - notes: 著录样例先在策划稿里给人确认一次
 ```
