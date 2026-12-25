@@ -59,8 +59,12 @@ license: Apache-2.0
   - 结果写在策划稿头部（`出处要求` / `参考页`），并覆盖 EXTEND 的 `citation_mode` / `citation_style` / `reference_page`；EXTEND 里 `reference_page` 已设 `always`/`never` 时直接沿用、不再问，是 `ask` 才问
 读完用户材料后若缺时效/行业数据，**一次性**列出检索缺口请用户确认（`research_default: auto`；`never` 则全部走占位符）。
 - **检索强度（`research_depth`）必问**：三挡给用户选——`snapshot` 快照（单轮搜索取摘要，草稿 / 内部速览）/ `standard`（默认：每个上页数字 fetch 原页核对）/ `deep`（关键数字 ≥2 独立源交叉 + 来源分级，成本约 standard 的 2 倍；对外正式、付费培训主动建议这一挡并说明成本）。每挡写清换来什么、花多久；给推荐；EXTEND 已设默认且用户没异议才一句带过
+- **收尾加一步：结构草图（粗版式，检索前，2026-12-25 加）**：需求谈完别直接开查，先给用户一张一屏看完的骨架——
+  - 分几块、每块大概几页、每块时长（现场讲用分钟；自读材料给预计阅读分钟并标「自读」）
+  - 每块标数据需求与检索挡位：`不查` / `snapshot` / `standard` / `deep`
+  - 用户 30 秒能拍板；它就是检索的范围表：只查标了数据的块、按块分挡（全局挡位只是默认，可在草图上逐块覆盖），省时间也不会把该查的查浅；第 3 段正式大纲以它为基础
 
-### 2 检索（深度按 EXTEND `research_depth`；standard/deep 派 subagent）
+### 2 检索（范围与逐块挡位按结构草图；深度默认 EXTEND `research_depth`；standard/deep 派 subagent）
 - `snapshot`：单轮搜索取摘要上稿，来源默认 medium
 - `standard`（默认）：上页数字逐条 fetch 原始页面确认；多口径冲突写明 deck 采用哪边
 - `deep`：关键数字 ≥2 独立源交叉 + 来源分级（官方>机构>社区，农场只可旁证）+ 废弃清单进 `rejected`；low 降级定性或 [PLACEHOLDER]。公开演讲/付费培训场景主动建议本档并报成本
