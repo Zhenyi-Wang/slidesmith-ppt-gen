@@ -7,6 +7,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/); versioning is se
 
 ### Added
 - Requirement interview asks one question at a time (brainstorming-style: read materials first, open questions before choices, playback), per 2026-12-25
+- Optional background recon (light web scan) after audience/why are known and before content/style questions: 3–5 searches for breadth only, never cited on slides, saved to `.slidesmith/<slug>/recon.md`
+- Post-research revision gate: if findings contradict the agreed sketch or suggest a better structure, stop with a change proposal; `EXTEND.workflow.research_revision` = `ask` (default) | `auto` | `off`
 - Requirement interview ends with a rough layout sketch before research (blocks, pages per block, minutes per block, per-block data need & research depth) used to scope research and allocate depth per block
 - Requirement interview always asks research depth (snapshot / standard / deep) with what each buys and a recommendation
 - Interview questions prefer concrete options (2–4 choices with trade-offs and a recommendation): call `AskUserQuestion` when available; otherwise fall back to a numbered list `1. xx / 2. xx / 其他，直接回复我` in plain text

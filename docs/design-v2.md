@@ -32,7 +32,7 @@
 ### 1 需求调研（2026-12-25 改：参考 brainstorming 定义，逐问代替一次问齐）
 **谈法**：先看材料（用户给的文档/链接/上下文先读完再问，材料答过的不问，已定的不重开）→ **一次只问一个**（一轮一个问题，顺着回答追问，不照清单念）→ **提问尽量给选项**（2026-12-25：每问配 2–4 个具体选项 + 取舍 + 推荐，少打字有思路；优先调 `AskUserQuestion` 等内置提问工具，不可用/被禁用时用编号列表 `1. xx` / `2. xx` / `其他，直接回复我` 直接发正文；开放问也附常见方向帮用户起头，欢迎自述）→ 每个问题附一句为什么问 → 每确定一块复述成理解让用户纠正（playback）。
 **项目位置**：不再单独当第一问——默认 `~/Desktop/<slug>/`（或 `EXTEND.defaults.output_dir`），开头一句话告知即可；项目文件夹容纳最终 pptx 与 `.slidesmith/` 工作目录。
-**要覆盖的 territory**（不是脚本，能自己判断/用户已答的跳过）：为什么讲、讲给谁、听完希望记住/做什么；场合与时长 → 页数建议；必讲内容与素材；**检索强度**（snapshot / standard / deep）；风格倾向；**画面比例**（默认 16:9，可选 16:10 / 4:3 / 自定义 `宽:高`，横版通用、极端窄长会挤、竖版不建议）；**出处要求与参考页**（必问）。产出需求纪要。
+**要覆盖的 territory**（不是脚本，能自己判断/用户已答的跳过）：为什么讲、讲给谁、听完希望记住/做什么；场合与时长 → 页数建议；**背景轻扫（recon，2026-12-25 加，可选）**——放在弄清谁听/为什么讲之后、其余问题之前：问一句要不要先速扫公开资料，用户不熟/「你定」默认做；3–5 次搜索、只求广度（常见讨论、套路反例、权威来源、可能方向），不核原页、不放硬数字上稿，要点存 `.slidesmith/<slug>/recon.md`，不进 research.json、不上页面；扫完再用贴近领域的选项问后面的问题。必讲内容与素材；**检索强度**（snapshot / standard / deep）；风格倾向；**画面比例**（默认 16:9，可选 16:10 / 4:3 / 自定义 `宽:高`，横版通用、极端窄长会挤、竖版不建议）；**出处要求与参考页**（必问）。产出需求纪要。
 **出处与参考页（每 deck 必问）**：
 - 出处要求三选一：`不用`（`citation_mode: none`，不标来源）/ `普通`（`citation_mode: footer+notes`，页面自然表述脚注 + 完整引用进 notes）/ `按规范`（`citation_style: gb-t-7714 | apa | mla | chicago | custom` 公司模板；问清落点：脚注/备注/参考页）。
 - 参考页（References）要不要：`EXTEND.reference_page: ask` 时问；已设 `always`/`never` 则直接沿用。
@@ -46,6 +46,7 @@
 - `snapshot` 快照：单轮搜索取摘要即可上稿，来源挂检索结果（默认 medium）。适合草稿、内部速览。
 - `standard`（默认）：每个将上页的数字逐条 fetch 原始页面确认；同一指标多口径冲突时两个口径都记录并写明 deck 采用哪边；允许单一可信源（medium）。
 - `deep` 交叉：standard 全部要求 + 每个关键数字 ≥2 独立来源交叉印证 + 来源分级（官方 > 机构 > 社区评测 > 内容农场，末级只可旁证）+ 废弃源清单落 `research.json` 的 `rejected`；confidence low 的数字降级为定性或 `[PLACEHOLDER]`。必须派 subagent。公开演讲、付费培训、对外数据承诺场景在阶段 1 主动建议本档并说明成本量级（2026-12-21 实测：40 次工具调用 / 6 分钟 / 约 16 万 subagent token）。
+**检索后复盘门（2026-12-25 加）**：检索回来先对照结构骨架复盘，遇到「关键数字与既定说法冲突 / 某块没料 / 明显更好结构」任一条，停下来给用户一份变更提案（哪里变、依据哪条来源、对页数时长的影响、选项）并等确认，无冲突直接进大纲。`workflow.research_revision`: ask（默认）| auto（按更优方案改，大纲逐条标差异）| off（按原提纲，疑虑留策划稿）；内部材料同用 ask。
 standard/deep 派 subagent（snapshot 可主线程），压缩为 `research.json`，每条：`{id, source(机构/作者), title?, site?, url?, date, accessed?, 关键数据, 口径, confidence, corroboratedBy?}`（2026-12-25 补 title/site/accessed 供参考页著录）。`citation_style` 为规范档时补齐该规范要的著录字段（GB/T 7714 要文献类型标识 + 引用日期；APA 要作者/年份/标题/来源）；参考页只列被正文 `[SRC]` 引用过的条目。
 阶段 1 必须问清检索强度挡位（2026-12-25：三挡各写清换来什么与成本、给推荐；EXTEND 已设默认且用户无异议才一句带过）。
 
@@ -139,6 +140,7 @@ workflow:
   citation_mode: "footer+notes" # footer+notes | notes | none（普通= footer+notes；不用= none）
   citation_style: "plain"       # plain | gb-t-7714 | apa | mla | chicago | custom（每 deck 调研时覆盖）
   reference_page: "ask"         # ask（调研时问用户）| always | never
+  research_revision: "ask"      # ask | auto | off（检索后复盘门：停下来问 / 照更优方案改并标差异 / 按原提纲）
   speaker_notes: "full"         # full | citations_only | none
   allow_placeholder: false
 

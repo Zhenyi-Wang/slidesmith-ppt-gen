@@ -30,6 +30,7 @@ workflow:
   citation_mode: "footer+notes" # footer+notes | notes | none（普通= footer+notes；不用= none）
   citation_style: "plain"       # plain | gb-t-7714 | apa | mla | chicago | custom（每 deck 调研时按用户选择覆盖）
   reference_page: "ask"         # ask（调研时问用户）| always | never；启用时自动生成参考页
+  research_revision: "ask"      # ask | auto | off（检索后复盘门：停下来问 / 照更优方案改并标差异 / 按原提纲）
   speaker_notes: "full"         # full | citations_only | none
   allow_placeholder: false      # true 时 [PLACEHOLDER] 页可交付但必须显式标注
 

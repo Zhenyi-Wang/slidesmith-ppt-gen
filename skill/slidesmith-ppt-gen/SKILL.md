@@ -49,6 +49,8 @@ license: Apache-2.0
 
 调研要自然带到的信息（territory 不是脚本，能自己判断或用户已答的跳过）：
 - 为什么讲、讲给谁、听完希望他们记住或做什么；场合与时长 → 给出页数建议（说清建议几页、为什么）
+- **背景轻扫（recon，可选，2026-12-25 加）**：放在「弄清讲给谁、为什么讲」之后、内容重心/风格/比例/出处/素材/检索强度之前。问一句要不要先快速扫一眼公开资料；用户说「不熟 / 你定 / 没想法」默认做，纯观点或用户给了充分材料可跳过。
+  轻扫 = 3–5 次搜索、1–2 分钟，只求广度（领域常见讨论、套路与反例、权威来源、可能的内容方向），**不逐条核原页、不放硬数字上稿**；要点存 `.slidesmith/<slug>/recon.md`，只用来把后面的选项起好、帮用户想清楚，不进 `research.json`、不上页面。扫完再问后面的问题，选项可贴着领域真实情况给
 - 必讲内容与手上的素材（文档/数据/图），缺什么素材
 - 风格倾向（给 2–3 个具体参照：暖纸编辑风 / 深色科技风 / 浅色商务…）
 - 画面比例：默认 `16:9`；可选 `16:10`、`4:3` 或自定义 `宽:高`。横版通用规则：宽固定 1280 px，高 = round(1280×h/w)（16:9→1280×720，16:10→1280×800，4:3→1280×960）；任意横版比例都行，极端窄长比例版式会挤、竖版不建议（先提醒）。选定后写进策划稿头部并覆盖 `defaults.aspect`
@@ -70,6 +72,8 @@ license: Apache-2.0
 - `deep`：关键数字 ≥2 独立源交叉 + 来源分级（官方>机构>社区，农场只可旁证）+ 废弃清单进 `rejected`；low 降级定性或 [PLACEHOLDER]。公开演讲/付费培训场景主动建议本档并报成本
 每条资料记 `research.json`：`{id, source(机构/作者), title?, site?, url?, date, accessed?, 关键数据, 口径, confidence, corroboratedBy?}`。
 `citation_style` 为规范档时补齐该规范要的著录字段（GB/T 7714 要文献类型标识 + 引用日期；APA 要作者/年份/标题/来源）；参考页只列被正文 `[SRC]` 引用过的条目。
+**检索后复盘门（2026-12-25 加）**：检索回来先对照已确认的结构骨架复盘，满足任一条才停下来给用户一份**变更提案**——① 关键数字与既定说法冲突、撑不起那页；② 某块没料可写或要重排；③ 明显更好的结构或角度。提案写清哪里变、依据哪条来源、对页数和时长的影响，给选项等用户确认；没冲突直接进大纲。
+开关 `workflow.research_revision`：`ask`（默认，停下来问）| `auto`（按更优方案直接改，大纲里逐条标出与骨架的差异）| `off`（按原提纲走，疑虑留到策划稿里提）。内部材料也用 `ask`——照样会打架，遇到问题需要澄清
 `citation_mode: footer+notes` 时页面放**自然表述**的来源脚注（如「数据来源 GitHub，2026-12-21 实时」），
 完整引用落 speaker notes；`citation_mode: none`（用户选「不用」）连脚注也不上台；`[SRC:id]` 是策划稿内部追踪标签，**禁止原样出现在页面上**（2026-12-21 走查反哺）。
 
@@ -132,7 +136,7 @@ python3 scripts/bento_lint.py <deck>.pptx --manifest lint.json  # c1. 几何断�
 
 renderer / fonts(cjk_mode+slots+slack) / research_default / research_depth / qa_max_fix_rounds(2) /
 qa_batch_size(4) / citation_mode(footer+notes|notes|none) / citation_style(plain|gb-t-7714|apa|mla|chicago|custom) /
-reference_page(ask|always|never) / speaker_notes / allow_placeholder / defaults(language/aspect/output_dir) /
+reference_page(ask|always|never) / research_revision(ask|auto|off) / speaker_notes / allow_placeholder / defaults(language/aspect/output_dir) /
 delivery / assets(icon_pack/image_gen_hook)。任何降级（none 渲染器、缺字体、占位符交付）必须显式告知用户。
 
 ## 禁止事项
