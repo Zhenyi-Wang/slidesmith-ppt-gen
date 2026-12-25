@@ -58,6 +58,7 @@ license: Apache-2.0
   - 给推荐和理由：对外或正式分享 → 普通 + 参考页；内部轻分享 → 普通（参考页可选）；不检索的纯观点 deck → 不用
   - 结果写在策划稿头部（`出处要求` / `参考页`），并覆盖 EXTEND 的 `citation_mode` / `citation_style` / `reference_page`；EXTEND 里 `reference_page` 已设 `always`/`never` 时直接沿用、不再问，是 `ask` 才问
 读完用户材料后若缺时效/行业数据，**一次性**列出检索缺口请用户确认（`research_default: auto`；`never` 则全部走占位符）。
+- **检索强度（`research_depth`）必问**：三挡给用户选——`snapshot` 快照（单轮搜索取摘要，草稿 / 内部速览）/ `standard`（默认：每个上页数字 fetch 原页核对）/ `deep`（关键数字 ≥2 独立源交叉 + 来源分级，成本约 standard 的 2 倍；对外正式、付费培训主动建议这一挡并说明成本）。每挡写清换来什么、花多久；给推荐；EXTEND 已设默认且用户没异议才一句带过
 
 ### 2 检索（深度按 EXTEND `research_depth`；standard/deep 派 subagent）
 - `snapshot`：单轮搜索取摘要上稿，来源默认 medium

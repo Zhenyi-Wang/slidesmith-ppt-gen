@@ -7,6 +7,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/); versioning is se
 
 ### Added
 - Requirement interview asks one question at a time (brainstorming-style: read materials first, open questions before choices, playback), per 2026-12-25
+- Requirement interview always asks research depth (snapshot / standard / deep) with what each buys and a recommendation
 - Interview questions prefer concrete options (2–4 choices with trade-offs and a recommendation): call `AskUserQuestion` when available; otherwise fall back to a numbered list `1. xx / 2. xx / 其他，直接回复我` in plain text
 - Citation policy + optional References page: interview choices (none / plain / standard style; reference page yes/no), `EXTEND.workflow.citation_style` and `reference_page` (add-only), reference page flows through outline → planning board → chapter module (reads `research.json`) → QA → delivery
 - Configurable canvas aspect ratio: `theme.json` `canvas: {w,h}` or `aspect` (16:9 → 1280×720, 16:10 → 1280×800, 4:3 → 1280×960, any landscape `W:H` with width 1280); `coords.mjs` gains `configureCanvas` / `aspectToCanvas`, `build.mjs` lays out page number from the canvas, `bento_lint.py` reads the real `<p:sldSz>` and `manifest.canvas`, `qa_raster.mjs` gains `--canvas WxH`
