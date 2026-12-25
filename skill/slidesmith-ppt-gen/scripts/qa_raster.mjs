@@ -1,9 +1,9 @@
 // qa_raster.mjs — hero 页无字 SVG 底图栅格化器 / Rasterizer for text-free hero SVG backgrounds.
-// Usage: node qa_raster.mjs --svg hero.svg --out hero-bg.png [--scale 2]
+// Usage: node qa_raster.mjs --svg hero.svg --out hero-bg.png [--scale 2] [--canvas 1280x800]
 //
 // 契约 / Contract (see docs/design-v2.md §3 阶段 5 & tests/specs/05-qa_raster.md):
-// - viewBox 必须为 0 0 1280 720（与 coords.mjs 一致），否则退出码 2
-//   viewBox must be `0 0 1280 720` (matching coords.mjs), else exit 2
+// - viewBox 必须等于画布尺寸（默认 0 0 1280 720，可用 --canvas WxH 指定，与 theme.json canvas 一致），否则退出码 2
+//   viewBox must equal the canvas (default `0 0 1280 720`; pass --canvas WxH to match theme.json), else exit 2
 // - 源码禁止 <text / <tspan（底图禁字，文字用原生文本框叠加），否则退出码 3
 //   Source must not contain <text or <tspan (no baked text in hero bg), else exit 3
 // - 成功输出 2x PNG + stdout JSON {"w":2560,"h":1440,"bytes":...}；bytes > 800000 时 stderr 打 WARN
@@ -11,7 +11,7 @@
 
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'fs';
 import { dirname } from 'path';
-import { DESIGN_W, DESIGN_H } from './coords.mjs';
+import { DESIGN_W, DESIGN_H, configureCanvas } from './coords.mjs';
 
 const EXIT_OK = 0;
 const EXIT_ERR = 1;
@@ -29,10 +29,24 @@ function parseArgs(argv) {
   const out = get('--out');
   const scaleRaw = get('--scale') ?? '2';
   const scale = Number(scaleRaw);
+  const canvasRaw = get('--canvas');
 
   if (!svg || !out || !Number.isFinite(scale) || scale <= 0) {
-    console.error('Usage: node qa_raster.mjs --svg <input.svg> --out <output.png> [--scale 2]');
+    console.error('Usage: node qa_raster.mjs --svg <input.svg> --out <output.png> [--scale 2] [--canvas 1280x800]');
     process.exit(EXIT_ERR);
+  }
+  if (canvasRaw !== undefined) {
+    const m = /^(\d+)x(\d+)$/.exec(canvasRaw);
+    if (!m) {
+      console.error(`Invalid --canvas "${canvasRaw}": expected WxH px, e.g. 1280x720`);
+      process.exit(EXIT_ERR);
+    }
+    try {
+      configureCanvas(Number(m[1]), Number(m[2]));
+    } catch (err) {
+      console.error(err.message);
+      process.exit(EXIT_ERR);
+    }
   }
   if (!existsSync(svg)) {
     console.error(`Input SVG not found: ${svg}`);

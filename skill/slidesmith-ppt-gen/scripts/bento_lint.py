@@ -3,8 +3,10 @@
 确定性 Bento 几何与最小字号检查器（纯标准库，仅做硬断言，不猜排版）。
 
 Contract / 契约:
-- Always checks S_BOUNDS (EMU 12192000x6858000, tol=0) and F_MINFONT (sz >= 1200).
-- With --manifest lint.json, also checks P_COUNT, C_BOUNDS (1280x720 px), C_OVERLAP (>1px^2).
+- Always checks S_BOUNDS (against the deck's own slide size from ppt/presentation.xml
+  <p:sldSz>, fallback 12192000x6858000 EMU, tol=0) and F_MINFONT (sz >= 1200).
+- With --manifest lint.json, also checks P_COUNT, C_BOUNDS (manifest.canvas {w,h} px,
+  fallback derived from slide size, else 1280x720 px), C_OVERLAP (>1px^2).
 - Exit codes: 0=pass, 1=lint failure or unreadable input, 2=CLI usage error.
 """
 
@@ -24,10 +26,9 @@ from typing import Any
 NS_P = "http://schemas.openxmlformats.org/presentationml/2006/main"
 NS_A = "http://schemas.openxmlformats.org/drawingml/2006/main"
 
-CANVAS_W_EMU = 12192000  # 1280px @ 96dpi in EMU
-CANVAS_H_EMU = 6858000   # 720px @ 96dpi in EMU
-DESIGN_W_PX = 1280
-DESIGN_H_PX = 720
+CANVAS_W_EMU = 12192000  # fallback 1280px @ 96dpi in EMU
+CANVAS_H_EMU = 6858000   # fallback 720px @ 96dpi in EMU
+EMU_PER_PX = 9525        # 914400 / 96
 MIN_FONT_SZ = 1200       # 12pt (hundredths of a point)
 OVERLAP_AREA_MAX = 1.0   # px^2
 
@@ -69,7 +70,21 @@ def _find_xfrm(elem: ET.Element) -> ET.Element | None:
     return xfrm
 
 
-def _check_slide_bounds(slide_root: ET.Element, page: int) -> list[LintIssue]:
+def _read_slide_size(zf: zipfile.ZipFile) -> tuple[int, int]:
+    """Read actual slide size (EMU) from ppt/presentation.xml <p:sldSz>; fallback 16:9."""
+    try:
+        root = ET.fromstring(zf.read("ppt/presentation.xml"))
+        sz = root.find(f"{{{NS_P}}}sldSz")
+        if sz is not None:
+            cx, cy = int(sz.attrib["cx"]), int(sz.attrib["cy"])
+            if cx > 0 and cy > 0:
+                return cx, cy
+    except (KeyError, ValueError, ET.ParseError):
+        pass
+    return CANVAS_W_EMU, CANVAS_H_EMU
+
+
+def _check_slide_bounds(slide_root: ET.Element, page: int, canvas_w: int, canvas_h: int) -> list[LintIssue]:
     issues: list[LintIssue] = []
     for tag in SHAPE_TAGS:
         for shape in slide_root.iter(tag):
@@ -94,12 +109,12 @@ def _check_slide_bounds(slide_root: ET.Element, page: int) -> list[LintIssue]:
                 ))
                 continue
 
-            if x < 0 or y < 0 or x + cx > CANVAS_W_EMU or y + cy > CANVAS_H_EMU:
+            if x < 0 or y < 0 or x + cx > canvas_w or y + cy > canvas_h:
                 issues.append(LintIssue(
                     "S_BOUNDS",
                     page,
-                    f"<{shape.tag.split('}')[-1]}> rect ({x}, {y}, {x + cx}, {y + cy}) exceeds 0..{CANVAS_W_EMU}x0..{CANVAS_H_EMU} EMU",
-                    "Adjust shape position/size via coords.mjs so off >= 0 and off+ext <= canvas EMU",
+                    f"<{shape.tag.split('}')[-1]}> rect ({x}, {y}, {x + cx}, {y + cy}) exceeds 0..{canvas_w}x0..{canvas_h} EMU",
+                    "Adjust shape position/size via coords.mjs so off >= 0 and off+ext <= slide size EMU",
                 ))
     return issues
 
@@ -141,7 +156,7 @@ def _check_slide_fonts(slide_root: ET.Element, page: int) -> list[LintIssue]:
     return issues
 
 
-def _check_manifest(manifest: dict[str, Any], slide_count: int) -> list[LintIssue]:
+def _check_manifest(manifest: dict[str, Any], slide_count: int, design_w: int, design_h: int) -> list[LintIssue]:
     issues: list[LintIssue] = []
     declared_pages = manifest.get("pages")
     if declared_pages is not None and slide_count != int(declared_pages):
@@ -163,13 +178,13 @@ def _check_manifest(manifest: dict[str, Any], slide_count: int) -> list[LintIssu
             x, y = float(card["x"]), float(card["y"])
             w, h = float(card["w"]), float(card["h"])
             rects.append((cid, x, y, w, h))
-            if w < 0 or h < 0 or x < 0 or y < 0 or x + w > DESIGN_W_PX or y + h > DESIGN_H_PX:
+            if w < 0 or h < 0 or x < 0 or y < 0 or x + w > design_w or y + h > design_h:
                 issues.append(
                     LintIssue(
                         "C_BOUNDS",
                         page,
-                        f"card '{cid}' ({x:g}, {y:g}, {w:g}, {h:g}) outside 0..{DESIGN_W_PX}x0..{DESIGN_H_PX} px",
-                        "Keep card x, y >= 0, w, h >= 0, and x+w <= 1280, y+h <= 720",
+                        f"card '{cid}' ({x:g}, {y:g}, {w:g}, {h:g}) outside 0..{design_w}x0..{design_h} px",
+                        f"Keep card x, y >= 0, w, h >= 0, and x+w <= {design_w}, y+h <= {design_h}",
                     )
                 )
 
@@ -204,6 +219,7 @@ def lint_pptx(pptx_path: str | Path, manifest: dict[str, Any] | None = None) -> 
                 (n for n in zf.namelist() if SLIDE_PATH_RE.match(n)),
                 key=_parse_page_num,
             )
+            canvas_w, canvas_h = _read_slide_size(zf)
             for sf in slide_files:
                 page = _parse_page_num(sf)
                 try:
@@ -213,7 +229,7 @@ def lint_pptx(pptx_path: str | Path, manifest: dict[str, Any] | None = None) -> 
                         LintIssue("E_SLIDE_XML", page, f"{sf} invalid XML ({exc})", f"Fix XML syntax in {sf}")
                     )
                     continue
-                issues.extend(_check_slide_bounds(slide_root, page))
+                issues.extend(_check_slide_bounds(slide_root, page, canvas_w, canvas_h))
                 issues.extend(_check_slide_fonts(slide_root, page))
     except (zipfile.BadZipFile, OSError, EOFError, zlib.error, RuntimeError) as exc:
         return [
@@ -221,7 +237,12 @@ def lint_pptx(pptx_path: str | Path, manifest: dict[str, Any] | None = None) -> 
         ]
 
     if manifest is not None:
-        issues.extend(_check_manifest(manifest, len(slide_files)))
+        cv = manifest.get("canvas")
+        if isinstance(cv, dict) and cv.get("w") and cv.get("h"):
+            dw, dh = int(cv["w"]), int(cv["h"])
+        else:
+            dw, dh = round(canvas_w / EMU_PER_PX), round(canvas_h / EMU_PER_PX)
+        issues.extend(_check_manifest(manifest, len(slide_files), dw, dh))
     return issues
 
 

@@ -56,10 +56,22 @@ def make_shape(
 </{tag}>"""
 
 
-def write_pptx(path: Path, slides: list[str]) -> Path:
+PRESENTATION_TEMPLATE = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<p:presentation xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main">
+  <p:sldSz cx="{cx}" cy="{cy}"/>
+</p:presentation>
+"""
+
+
+def write_pptx(path: Path, slides: list[str], slide_size: tuple[int, int] | None = None) -> Path:
     with zipfile.ZipFile(path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
         for idx, xml_body in enumerate(slides, start=1):
             zf.writestr(f"ppt/slides/slide{idx}.xml", xml_body)
+        if slide_size is not None:
+            zf.writestr(
+                "ppt/presentation.xml",
+                PRESENTATION_TEMPLATE.format(cx=slide_size[0], cy=slide_size[1]),
+            )
     return path
 
 
@@ -168,6 +180,35 @@ class TestBentoLint(unittest.TestCase):
 
         manifest_bad_count = {"pages": 3, "cards": {}}
         self.assertEqual([i.code for i in bento_lint.lint_pptx(pptx, manifest_bad_count)], ["P_COUNT"])
+
+    def test_s_bounds_uses_actual_slide_size(self) -> None:
+        # 16:10 canvas (1280x800 px = 12192000x7620000 EMU): a shape reaching y=7620000 is in bounds
+        shape = make_shape(x=0, y=0, cx=12192000, cy=7620000)
+        pptx = write_pptx(
+            self.tmp_dir / "size_1610_ok.pptx",
+            [SLIDE_TEMPLATE.format(shapes=shape)],
+            slide_size=(12192000, 7620000),
+        )
+        self.assertEqual(bento_lint.lint_pptx(pptx), [])
+
+        over = make_shape(x=0, y=0, cx=12192000, cy=7620001)
+        pptx_over = write_pptx(
+            self.tmp_dir / "size_1610_over.pptx",
+            [SLIDE_TEMPLATE.format(shapes=over)],
+            slide_size=(12192000, 7620000),
+        )
+        issues = bento_lint.lint_pptx(pptx_over)
+        self.assertEqual([i.code for i in issues], ["S_BOUNDS"])
+
+    def test_manifest_canvas_override(self) -> None:
+        pptx = write_pptx(self.tmp_dir / "m_canvas.pptx", [SLIDE_TEMPLATE.format(shapes=make_shape())])
+        card = [{"id": "tall", "x": 64, "y": 700, "w": 300, "h": 80}]
+        manifest_ok = {"pages": 1, "canvas": {"w": 1280, "h": 800}, "cards": {"1": card}}
+        self.assertEqual(bento_lint.lint_pptx(pptx, manifest_ok), [])
+
+        manifest_default = {"pages": 1, "cards": {"1": card}}
+        issues = bento_lint.lint_pptx(pptx, manifest_default)
+        self.assertEqual([i.code for i in issues], ["C_BOUNDS"])
 
     def test_json_output_structure_and_cli_flags(self) -> None:
         shape = make_shape(x=-10, rpr_attrs='sz="900"')

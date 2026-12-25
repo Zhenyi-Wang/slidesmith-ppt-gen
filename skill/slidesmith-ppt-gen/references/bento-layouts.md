@@ -5,9 +5,16 @@ limited: AI follows explicit primitives far more reliably than free-form
 design (see design-v2.md §3 stage 4). / 面向内容页的受限布局语言。词汇刻意有限：
 给 AI 布局原语远比自由发挥稳（设计文档 §3 阶段 4 的依据）。
 
-All geometry is expressed in the 1280×720 design-pixel space; margins and gaps
-come from `coords.mjs` SPACE tokens (page=64, card=24 inner padding, gap=20).
-/ 所有几何用 1280×720 设计像素表达；边距与间隙来自 coords.mjs 的 SPACE 令牌。
+All geometry is expressed in the deck's design-pixel canvas (default 1280×720 = 16:9);
+margins and gaps come from `coords.mjs` SPACE tokens (page=64, card=24 inner padding, gap=20).
+/ 所有几何用本 deck 的画布设计像素表达（默认 1280×720 = 16:9）；边距与间隙来自 coords.mjs 的 SPACE 令牌。
+
+Canvas presets (width fixed at 1280 px; height = round(1280 × h / w)): 16:9 → 1280×720; 16:10 → 1280×800; 4:3 → 1280×960.
+The table below lists 16:9 (1280×720) samples; for another canvas recompute with the same margins (content x=64..W−64, y from 144, keep ≥104 px at the bottom for footnote/page number):
+two-col w = (W−128−20)/2; three-col w = floor((W−128−40)/3), x offsets +w+20; hero-top / stack full width = W−128.
+/ 画布档位（宽固定 1280，高 = round(1280 × h / w)）：16:9 → 1280×720；16:10 → 1280×800；4:3 → 1280×960。
+下表数字是 16:9 样例；换画布按同一边距重算（内容区 x=64..W−64，y=144 起，底部留 ≥104 px 给脚注/页码）：
+two-col 宽 = (W−128−20)/2；three-col 宽 = floor((W−128−40)/3)，x 依次 +宽+20；hero-top / stack 全宽 = W−128。
 
 | id | plan | use for / 适用 |
 |----|------|----------------|

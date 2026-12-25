@@ -81,3 +81,25 @@ test('SVG with wrong viewBox is rejected with exit code 2', { skip: !hasResvg &&
   assert.match(res.stderr, /viewBox/);
   assert.equal(res.outExists, false);
 });
+
+test('--canvas 1280x800 accepts a 16:10 viewBox and outputs 2560x1600 PNG', { skip: !hasResvg && 'resvg-js not installed' }, () => {
+  const wideSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 800">
+  <rect width="1280" height="800" fill="#0F172A"/>
+</svg>`;
+
+  const res = runQaRaster(wideSvg, ['--canvas', '1280x800']);
+  assert.equal(res.status, 0, `expected exit 0, stderr=${res.stderr}`);
+  const meta = JSON.parse(res.stdout.trim());
+  assert.equal(meta.w, 2560);
+  assert.equal(meta.h, 1600);
+});
+
+test('16:10 viewBox without --canvas is rejected under the default 16:9 canvas', { skip: !hasResvg && 'resvg-js not installed' }, () => {
+  const wideSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 800">
+  <rect width="1280" height="800" fill="#0F172A"/>
+</svg>`;
+
+  const res = runQaRaster(wideSvg);
+  assert.equal(res.status, 2, `expected exit 2, got ${res.status}, stderr=${res.stderr}`);
+  assert.match(res.stderr, /viewBox/);
+});

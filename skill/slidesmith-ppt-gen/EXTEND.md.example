@@ -27,13 +27,15 @@ workflow:
   research_depth: "standard"    # snapshot | standard | deep（2026-12-21 新增）
   qa_max_fix_rounds: 2
   qa_batch_size: 4
-  citation_mode: "footer+notes" # footer+notes | notes | none
+  citation_mode: "footer+notes" # footer+notes | notes | none（普通= footer+notes；不用= none）
+  citation_style: "plain"       # plain | gb-t-7714 | apa | mla | chicago | custom（每 deck 调研时按用户选择覆盖）
+  reference_page: "ask"         # ask（调研时问用户）| always | never；启用时自动生成参考页
   speaker_notes: "full"         # full | citations_only | none
   allow_placeholder: false      # true 时 [PLACEHOLDER] 页可交付但必须显式标注
 
 defaults:
   language: null                # zh | ja | ko | en
-  aspect: "16:9"
+  aspect: "16:9"                # 16:9 | 16:10 | 4:3 | "<宽:高>"；调研时按用户选择覆盖；画布宽 1280，高=round(1280*h/w)
   output_dir: null
 
 delivery: "path"                # open | path | dir（open 失败静默降级 path）

@@ -6,6 +6,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/); versioning is se
 ## [Unreleased]
 
 ### Added
+- Requirement interview asks one question at a time (brainstorming-style: read materials first, open questions before choices, playback), per 2026-12-25
+- Citation policy + optional References page: interview choices (none / plain / standard style; reference page yes/no), `EXTEND.workflow.citation_style` and `reference_page` (add-only), reference page flows through outline → planning board → chapter module (reads `research.json`) → QA → delivery
+- Configurable canvas aspect ratio: `theme.json` `canvas: {w,h}` or `aspect` (16:9 → 1280×720, 16:10 → 1280×800, 4:3 → 1280×960, any landscape `W:H` with width 1280); `coords.mjs` gains `configureCanvas` / `aspectToCanvas`, `build.mjs` lays out page number from the canvas, `bento_lint.py` reads the real `<p:sldSz>` and `manifest.canvas`, `qa_raster.mjs` gains `--canvas WxH`
 - Design doc v2 (pipeline, font discipline, triple QA, init mode) — docs/design-v2.md
 - `validate_lite.py`: stdlib OOXML structural validator (9 checks, fix-hint errors)
 - `patch_fonts.py`: latin/ea slot patcher across slides/theme/charts XML (minidom, prefix-safe, idempotent)

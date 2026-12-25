@@ -15,7 +15,7 @@ import { readdirSync, readFileSync, existsSync } from 'fs';
 import { join, basename } from 'path';
 import { pathToFileURL } from 'url';
 import { deepFreeze } from './freeze.mjs';
-import { SLIDE_LAYOUT, DESIGN_W, DESIGN_H, pxToIn, pxToEmu, box, fullBleed } from './coords.mjs';
+import { slideLayout, DESIGN_W, DESIGN_H, pxToIn, pxToEmu, box, fullBleed, configureCanvas, aspectToCanvas } from './coords.mjs';
 
 const require = createRequire(import.meta.url);
 const PptxGenJS = require('pptxgenjs');
@@ -54,7 +54,10 @@ function loadTheme(deckDir) {
   if (!existsSync(p)) { console.error(`missing ${p} — run the planning stage first`); process.exit(2); }
   const t = JSON.parse(readFileSync(p, 'utf8'));
   if (t.meta?.deckContract !== 1) throw new Error('theme.json meta.deckContract must be 1 (see design §7)');
-  return deepFreeze(t);
+  // canvas: priority theme.canvas {w,h} > theme.aspect ("16:9" 等) > 默认 1280×720
+  const cv = t.canvas?.w && t.canvas?.h ? t.canvas : (t.aspect ? aspectToCanvas(t.aspect) : { w: 1280, h: 720 });
+  configureCanvas(cv.w, cv.h);
+  return deepFreeze({ ...t, canvas: { w: Math.round(Number(cv.w)), h: Math.round(Number(cv.h)) } });
 }
 
 // ---------- main ----------
@@ -77,8 +80,9 @@ const assets = {
 };
 
 const pres = new PptxGenJS();
-pres.defineLayout(SLIDE_LAYOUT);
-pres.layout = SLIDE_LAYOUT.name;
+const layout = slideLayout();
+pres.defineLayout(layout);
+pres.layout = layout.name;
 pres.theme = { headFontFace: theme.fonts.latin, bodyFontFace: theme.fonts.latin };
 
 // masters are owned HERE (chapters pick one via addSlide({ masterName }))
@@ -86,7 +90,7 @@ pres.defineSlideMaster({
   title: 'SSPG_MAIN',
   background: { color: theme.colors.paper },
   slideNumber: {
-    x: pxToIn(1216), y: pxToIn(688), w: pxToIn(48), h: pxToIn(24),
+    x: pxToIn(DESIGN_W - 64), y: pxToIn(DESIGN_H - 32), w: pxToIn(48), h: pxToIn(24),
     fontFace: theme.fonts.latin, fontSize: 10, color: theme.colors.muted,
   },
 });
